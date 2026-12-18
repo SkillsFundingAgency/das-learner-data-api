@@ -32,6 +32,24 @@ public class WhenReturningLearnerDataResponses
     }
 
     [Test]
+    public async Task Replaces_existing_security_header_values()
+    {
+        using var host = await StartHost();
+
+        var context = await host.GetTestServer().SendAsync(http =>
+        {
+            http.Response.Headers.XFrameOptions = "SAMEORIGIN";
+            http.Response.Headers.XContentTypeOptions = "invalid";
+            http.Response.Headers["X-Permitted-Cross-Domain-Policies"] = "all";
+        });
+
+        var headers = context.Response.Headers;
+        headers.XFrameOptions.ToString().Should().Be("DENY");
+        headers.XContentTypeOptions.ToString().Should().Be("nosniff");
+        headers["X-Permitted-Cross-Domain-Policies"].ToString().Should().Be("none");
+    }
+
+    [Test]
     public async Task Does_not_set_hsts_over_http()
     {
         using var host = await StartHost();
