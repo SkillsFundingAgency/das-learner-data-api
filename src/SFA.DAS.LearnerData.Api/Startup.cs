@@ -93,8 +93,8 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment environme
             app.UseDeveloperExceptionPage();
         }
 
-        app.UseDasHealthChecks();
         app.UseMiddleware<SecurityHeadersMiddleware>();
+        app.UseDasHealthChecks();
 
         app.UseHttpsRedirection();
         app.UseRouting();
@@ -117,6 +117,8 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment environme
 
         app.UseExceptionHandler(builder =>
         {
+            // The exception handler clears the original response before returning a validation error.
+            builder.UseMiddleware<SecurityHeadersMiddleware>();
             builder.Run(async context =>
             {
                 var exception = context.Features.Get<IExceptionHandlerPathFeature>()?.Error;

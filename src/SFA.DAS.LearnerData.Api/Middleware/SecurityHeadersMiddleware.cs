@@ -1,17 +1,26 @@
-﻿using Microsoft.Extensions.Primitives;
-using SFA.DAS.LearnerData.Extensions;
-
-namespace SFA.DAS.LearnerData.Api.Middleware;
+﻿namespace SFA.DAS.LearnerData.Api.Middleware;
 
 public class SecurityHeadersMiddleware(RequestDelegate next)
 {
     public async Task InvokeAsync(HttpContext context)
     {
-        context.Response.Headers.AddIfNotPresent("x-frame-options", new StringValues("DENY"));
-        context.Response.Headers.AddIfNotPresent("x-content-type-options", new StringValues("nosniff"));
-        context.Response.Headers.AddIfNotPresent("X-Permitted-Cross-Domain-Policies", new StringValues("none"));
-        context.Response.Headers.AddIfNotPresent("Content-Security-Policy", new StringValues("default-src *; script-src *; connect-src *; img-src *; style-src *; object-src *;"));
-        
+        var headers = context.Response.Headers;
+        headers.XFrameOptions = "DENY";
+        headers.XContentTypeOptions = "nosniff";
+        headers["X-Permitted-Cross-Domain-Policies"] = "none";
+        headers["Referrer-Policy"] = "no-referrer";
+        headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+
+        if (context.Request.IsHttps)
+        {
+            headers.StrictTransportSecurity = "max-age=31536000; includeSubDomains";
+        }
+
+        // Swagger UI is served at the root and loads its own scripts and styles.
+        headers.ContentSecurityPolicy = context.Request.Path.Equals("/index.html")
+            ? "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"
+            : "default-src 'none'; frame-ancestors 'none'";
+
         await next(context);
     }
 }
